@@ -50,6 +50,12 @@ export default class StateInline<T extends Parser = Parser> {
   cache: Record<string, number> = {}
 
   /**
+   * Opening bracket => closing bracket, or -1. Only images allow nested links.
+   */
+  linkLabelEnds?: Record<number, number>
+  imageLabelEnds?: Record<number, number>
+
+  /**
    * List of emphasis-like delimiters for current tag
    */
   delimiters: Delimiter[] = []

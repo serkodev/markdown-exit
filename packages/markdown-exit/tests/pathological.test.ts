@@ -124,6 +124,12 @@ describe('cmark', () => {
 })
 
 describe('markdown-it', () => {
+  it('nested images with nested brackets in the description', () => {
+    // Stay below maxNesting (100). The definition enables shortcut reference lookups.
+    const description = '['.repeat(49) + 'a\n'.repeat(100000) + ']'.repeat(49)
+    test_pattern('!['.repeat(50) + description + '](u)'.repeat(50) + '\n\n[a]: /')
+  })
+
   it('emphasis **_* pattern', () => {
     test_pattern('**_* '.repeat(50000))
   })

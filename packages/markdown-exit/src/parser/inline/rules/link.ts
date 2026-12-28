@@ -118,6 +118,17 @@ export default function link(state: StateInline, silent: boolean) {
     // covers label === '' and label === undefined
     // (collapsed reference link and shortcut reference link respectively)
     if (!label) {
+      if (labelEnd - labelStart > 999 * 2)
+        return false
+      if (labelEnd - labelStart > 999) {
+        let length = 0
+        for (let i = labelStart; i < labelEnd; i++) {
+          if (++length > 999)
+            return false
+          if (state.src.codePointAt(i)! > 0xFFFF)
+            i++
+        }
+      }
       label = state.src.slice(labelStart, labelEnd)
     }
 

@@ -213,6 +213,21 @@ describe('plugins', () => {
 })
 
 describe('misc', () => {
+  it('should scan the text inside matched and unmatched brackets only once', () => {
+    const md = MarkdownExit()
+    const skipToken = md.inline.skipToken
+    let scans = 0
+
+    md.inline.skipToken = function (state) {
+      if (state.src[state.pos] === 'x')
+        scans++
+      skipToken.call(this, state)
+    }
+
+    assert.strictEqual(md.renderInline('![[[x]]](i) [[[x'), '<img src="i" alt="[[x]]"> [[[x')
+    assert.strictEqual(scans, 2)
+  })
+
   it('should replace NULL characters', () => {
     const md = MarkdownExit()
 
@@ -366,6 +381,19 @@ describe('misc', () => {
 
     md.parse(`[${'a'.repeat(999)}]: /url\n\n[${'b'.repeat(1000)}]: /url`, env)
     assert.deepEqual(Object.keys(env.references!), ['A'.repeat(999)])
+  })
+
+  it('should limit shortcut and collapsed reference labels to 999 code points', () => {
+    const md = MarkdownExit()
+    const valid = `😀${'a'.repeat(998)}`
+    const tooLong = `${valid} ` // Both labels normalize to the same key.
+    const def = `\n\n[${valid}]: /url`
+
+    assert.strictEqual(md.render(`[${valid}]${def}`), `<p><a href="/url">${valid}</a></p>\n`)
+    assert.strictEqual(md.render(`[${tooLong}]${def}`), `<p>[${tooLong}]</p>\n`)
+
+    assert.strictEqual(md.render(`![${valid}][]${def}`), `<p><img src="/url" alt="${valid}"></p>\n`)
+    assert.strictEqual(md.render(`![${tooLong}][]${def}`), `<p>![${tooLong}][]</p>\n`)
   })
 
   it('should block shortcut references only up to 999 code points in the second label, #1226', () => {
