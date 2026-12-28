@@ -51,9 +51,11 @@ export default class StateInline<T extends Parser = Parser> {
 
   /**
    * Opening bracket => closing bracket, or -1. Only images allow nested links.
+   * Sparse offsets can make V8 repeatedly switch an object's indexed storage
+   * between an array and a dictionary, copying the cache each time.
    */
-  linkLabelEnds?: Record<number, number>
-  imageLabelEnds?: Record<number, number>
+  linkLabelEnds?: Map<number, number>
+  imageLabelEnds?: Map<number, number>
 
   /**
    * List of emphasis-like delimiters for current tag
