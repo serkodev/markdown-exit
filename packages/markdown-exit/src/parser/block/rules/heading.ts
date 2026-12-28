@@ -4,6 +4,9 @@ import type StateBlock from '../state_block'
 import { asciiTrim, isSpace } from '../../../common/utils'
 
 export default function heading(state: StateBlock, startLine: number, endLine: number, silent: boolean) {
+  if (state.afterReference && !silent)
+    return false
+
   let pos = state.bMarks[startLine] + state.tShift[startLine]
   let max = state.eMarks[startLine]
 

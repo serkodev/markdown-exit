@@ -368,6 +368,21 @@ describe('misc', () => {
     assert.deepEqual(Object.keys(env.references!), ['A'.repeat(999)])
   })
 
+  it('should block shortcut references only up to 999 code points in the second label, #1226', () => {
+    const md = MarkdownExit()
+    const valid = '😀'.repeat(999)
+    const tooLong = 'a'.repeat(1000)
+
+    assert.strictEqual(
+      md.render(`[foo][${valid}]\n\n[foo]: /url`),
+      `<p>[foo][${valid}]</p>\n`,
+    )
+    assert.strictEqual(
+      md.render(`![foo][${tooLong}]\n\n[foo]: /url`),
+      `<p><img src="/url" alt="foo">[${tooLong}]</p>\n`,
+    )
+  })
+
   it('should share the reference budget across links, images and paragraphs', () => {
     const md = MarkdownExit()
     // Each [a] costs 49999 characters, leaving room for exactly one [b].
@@ -407,6 +422,14 @@ describe('misc', () => {
       md.render('[ref]: <url> "open\nclose"\n\n[ref]'),
       '<p><a href="url" title="open\nclose">ref</a></p>\n',
     )
+  })
+
+  it('should allow disabling references and setext headings independently', () => {
+    const md = MarkdownExit()
+    assert.strictEqual(md.disable('reference').render('[r]: /u\n---'), '<h2>[r]: /u</h2>\n')
+
+    md.enable('reference').disable('lheading')
+    assert.strictEqual(md.render('[r]:\n===\n\n[r]'), '<p><a href="===">r</a></p>\n')
   })
 
   it('should share the budget for autocompleted cells across tables', () => {

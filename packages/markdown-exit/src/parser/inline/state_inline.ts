@@ -66,10 +66,13 @@ export default class StateInline<T extends Parser = Parser> {
   backticksScanned: boolean = false
 
   /**
-   * Set when html comment / PI / declaration / CDATA has no terminator,
-   * to skip further scans of these constructs
+   * Last occurrence of each HTML terminator. `src.length` until the first
+   * failed search, -1 if the terminator is absent.
    */
-  skipHtmlSpecial: boolean = false
+  declare htmlCommentEnd: number
+  declare htmlCdataEnd: number
+  declare htmlPiEnd: number
+  declare htmlDeclarationEnd: number
 
   /**
    * Counter used to disable inline linkify-it execution
@@ -84,7 +87,11 @@ export default class StateInline<T extends Parser = Parser> {
     this.tokens = outTokens
     /* perf */// eslint-disable-next-line unicorn/no-new-array
     this.tokens_meta = new Array(outTokens.length)
-    this.posMax = this.src.length
+    this.posMax = src.length
+    this.htmlCommentEnd = src.length
+    this.htmlCdataEnd = src.length
+    this.htmlPiEnd = src.length
+    this.htmlDeclarationEnd = src.length
   }
 
   /**

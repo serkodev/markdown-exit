@@ -4,6 +4,9 @@ import type StateBlock from '../state_block'
 import { isSpace } from '../../../common/utils'
 
 export default function hr(state: StateBlock, startLine: number, endLine: number, silent: boolean) {
+  if (state.afterReference && !silent)
+    return false
+
   const max = state.eMarks[startLine]
   // if it's indented more than 3 spaces, it should be a code block
   if (state.sCount[startLine] - state.blkIndent >= 4)

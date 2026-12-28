@@ -83,6 +83,15 @@ export default class StateBlock<T extends Parser = Parser> {
   listIndent: number = -1
 
   /**
+   * The current line may continue a paragraph after a link reference definition.
+   * Built-in rules use this flag to match the CommonMark spec in edge cases
+   * such as lazy continuation lines in blockquotes. Most plugins can ignore it.
+   * To leave continuation lines to the paragraph, a block rule can return false
+   * when `state.afterReference && !silent`.
+   */
+  afterReference: boolean = false
+
+  /**
    * used in lists to determine if they interrupt a paragraph
    */
   parentType: BlockRule | 'root' | (string & {}) = 'root'

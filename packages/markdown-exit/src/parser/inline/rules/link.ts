@@ -29,9 +29,6 @@ export default function link(state: StateInline, silent: boolean) {
     // Inline link
     //
 
-    // might have found a valid shortcut link, disable reference parsing
-    parseReference = false
-
     // [link](  <href>  "title"  )
     //        ^^ skipping these spaces
     pos++
@@ -40,8 +37,6 @@ export default function link(state: StateInline, silent: boolean) {
       if (!isSpace(code) && code !== 0x0A)
         break
     }
-    if (pos >= max)
-      return false
 
     // [link](  <href>  "title"  )
     //          ^^^^^^ parsing link destination
@@ -81,11 +76,13 @@ export default function link(state: StateInline, silent: boolean) {
       }
     }
 
-    if (pos >= max || state.src.charCodeAt(pos) !== 0x29/* ) */) {
-      // parsing a valid shortcut link failed, fallback to reference
-      parseReference = true
+    if (pos < max && state.src.charCodeAt(pos) === 0x29/* ) */) {
+      pos++
+      parseReference = false
+    } else {
+      // Retry as a reference without consuming anything after the label.
+      pos = labelEnd + 1
     }
-    pos++
   }
 
   if (parseReference) {
@@ -96,15 +93,26 @@ export default function link(state: StateInline, silent: boolean) {
       return false
 
     if (pos < max && state.src.charCodeAt(pos) === 0x5B/* [ */) {
-      start = pos + 1
-      pos = state.md.helpers.parseLinkLabel(state, pos)
-      if (pos >= 0) {
-        label = state.src.slice(start, pos++)
-      } else {
-        pos = labelEnd + 1
+      // Scan up to 999 Unicode code points plus the closing bracket.
+      let end = pos + 1
+      let escaped = false
+      for (let length = 0; end < max && length <= 999; length++) {
+        code = state.src.charCodeAt(end)
+        if (!escaped && code === 0x5B /* [ */)
+          break
+        if (!escaped && code === 0x5D /* ] */) {
+          label = state.src.slice(pos + 1, end)
+          pos = end + 1
+          break
+        }
+        escaped = !escaped && code === 0x5C /* \ */
+        end++
+        if (code >= 0xD800 && code <= 0xDBFF && end < max) {
+          const low = state.src.charCodeAt(end)
+          if (low >= 0xDC00 && low <= 0xDFFF)
+            end++
+        }
       }
-    } else {
-      pos = labelEnd + 1
     }
 
     // covers label === '' and label === undefined

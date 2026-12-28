@@ -77,7 +77,7 @@ export default function reference(state: StateBlock, startLine: number, endLine:
   let nextLine = startLine + 1
 
   // if it's indented more than 3 spaces, it should be a code block
-  if (state.sCount[startLine] - state.blkIndent >= 4)
+  if (state.sCount[startLine] - state.blkIndent >= 4 && (silent || !state.afterReference))
     return false
 
   if (src.charCodeAt(pos) !== 0x5B/* [ */)

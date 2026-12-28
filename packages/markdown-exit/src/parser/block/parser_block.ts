@@ -37,7 +37,7 @@ const _rules = [
   ['reference', r_reference],
   ['html_block', r_html_block, ['paragraph', 'reference', 'blockquote']],
   ['heading', r_heading, ['paragraph', 'reference', 'blockquote']],
-  ['lheading', r_lheading],
+  ['lheading', r_lheading, ['reference']],
   ['paragraph', r_paragraph],
 ] as const satisfies [string, RuleBlock, string[]?][]
 
@@ -65,6 +65,8 @@ export default class ParserBlock<T extends Parser = Parser> {
     const rules = this.ruler.getRules('')
     const len = rules.length
     const maxNesting = state.md.options.maxNesting
+    const oldAfterReference = state.afterReference
+    state.afterReference = false
     let line = startLine
     let hasEmptyLines = false
 
@@ -73,9 +75,27 @@ export default class ParserBlock<T extends Parser = Parser> {
       if (line >= endLine)
         break
 
+      // A link reference definition like "[id]: /url" leaves the paragraph open.
+      // Clear afterReference if the current line can interrupt that paragraph.
+      //
+      // Skip this check for lazy lines already validated by blockquote
+      // and for lines indented by 4+ spaces, which always continue a paragraph.
+      if (state.afterReference && state.sCount[line] >= 0 && state.sCount[line] - state.blkIndent < 4) {
+        const terminatorRules = this.ruler.getRules('paragraph')
+        const oldParentType = state.parentType
+        state.parentType = 'paragraph'
+        for (let i = 0; i < terminatorRules.length; i++) {
+          if (terminatorRules[i](state, line, endLine, true)) {
+            state.afterReference = false
+            break
+          }
+        }
+        state.parentType = oldParentType
+      }
+
       // Termination condition for nested calls.
       // Nested calls currently used for blockquotes & lists
-      if (state.sCount[line] < state.blkIndent)
+      if (state.sCount[line] < state.blkIndent && !state.afterReference)
         break
 
       // If nesting level exceeded - skip tail to the end. That's not ordinary
@@ -100,6 +120,8 @@ export default class ParserBlock<T extends Parser = Parser> {
           if (prevLine >= state.line) {
             throw new Error('block rule didn\'t increment state.line')
           }
+          state.afterReference = rules[i] === r_reference &&
+            state.line < endLine && !state.isEmpty(state.line)
           break
         }
       }
@@ -125,6 +147,8 @@ export default class ParserBlock<T extends Parser = Parser> {
         state.line = line
       }
     }
+
+    state.afterReference = oldAfterReference
   }
 
   /**

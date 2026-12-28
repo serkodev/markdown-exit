@@ -11,8 +11,9 @@ blockquote with reference
 > [foo]: bar
 [foo]
 .
-<blockquote></blockquote>
+<blockquote>
 <p><a href="bar">foo</a></p>
+</blockquote>
 .
 paragraph with reference
 .

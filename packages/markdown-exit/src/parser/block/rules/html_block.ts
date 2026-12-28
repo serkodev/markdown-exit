@@ -18,6 +18,9 @@ const HTML_SEQUENCES: [RegExp, RegExp, boolean][] = [
 ]
 
 export default function html_block(state: StateBlock, startLine: number, endLine: number, silent: boolean) {
+  if (state.afterReference && !silent)
+    return false
+
   let pos = state.bMarks[startLine] + state.tShift[startLine]
   let max = state.eMarks[startLine]
 

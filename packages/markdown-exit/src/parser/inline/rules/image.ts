@@ -5,16 +5,19 @@ import type StateInline from '../state_inline'
 import { isSpace, normalizeReference } from '../../../common/utils'
 
 export default function image(state: StateInline, silent: boolean) {
-  let code, content, label, pos, ref, res, title, start
+  let code, label, res, ref
   let href = ''
-  const oldPos = state.pos
-  const max = state.posMax
+  let title = ''
+  let start = state.pos
+  let parseReference = true
 
   if (state.src.charCodeAt(state.pos) !== 0x21/* ! */)
     return false
   if (state.src.charCodeAt(state.pos + 1) !== 0x5B/* [ */)
     return false
 
+  const oldPos = state.pos
+  const max = state.posMax
   const labelStart = state.pos + 2
   const labelEnd = state.md.helpers.parseLinkLabel(state, state.pos + 1, false)
 
@@ -22,7 +25,7 @@ export default function image(state: StateInline, silent: boolean) {
   if (labelEnd < 0)
     return false
 
-  pos = labelEnd + 1
+  let pos = labelEnd + 1
   if (pos < max && state.src.charCodeAt(pos) === 0x28/* ( */) {
     //
     // Inline link
@@ -36,8 +39,6 @@ export default function image(state: StateInline, silent: boolean) {
       if (!isSpace(code) && code !== 0x0A)
         break
     }
-    if (pos >= max)
-      return false
 
     // [link](  <href>  "title"  )
     //          ^^^^^^ parsing link destination
@@ -50,41 +51,43 @@ export default function image(state: StateInline, silent: boolean) {
       } else {
         href = ''
       }
-    }
-
-    // [link](  <href>  "title"  )
-    //                ^^ skipping these spaces
-    start = pos
-    for (; pos < max; pos++) {
-      code = state.src.charCodeAt(pos)
-      if (!isSpace(code) && code !== 0x0A)
-        break
-    }
-
-    // [link](  <href>  "title"  )
-    //                  ^^^^^^^ parsing link title
-    res = state.md.helpers.parseLinkTitle(state.src, pos, state.posMax)
-    if (pos < max && start !== pos && res.ok) {
-      title = res.str
-      pos = res.pos
 
       // [link](  <href>  "title"  )
-      //                         ^^ skipping these spaces
+      //                ^^ skipping these spaces
+      start = pos
       for (; pos < max; pos++) {
         code = state.src.charCodeAt(pos)
         if (!isSpace(code) && code !== 0x0A)
           break
       }
-    } else {
-      title = ''
+
+      // [link](  <href>  "title"  )
+      //                  ^^^^^^^ parsing link title
+      res = state.md.helpers.parseLinkTitle(state.src, pos, state.posMax)
+      if (pos < max && start !== pos && res.ok) {
+        title = res.str
+        pos = res.pos
+
+        // [link](  <href>  "title"  )
+        //                         ^^ skipping these spaces
+        for (; pos < max; pos++) {
+          code = state.src.charCodeAt(pos)
+          if (!isSpace(code) && code !== 0x0A)
+            break
+        }
+      }
     }
 
-    if (pos >= max || state.src.charCodeAt(pos) !== 0x29/* ) */) {
-      state.pos = oldPos
-      return false
+    if (pos < max && state.src.charCodeAt(pos) === 0x29/* ) */) {
+      pos++
+      parseReference = false
+    } else {
+      // Retry as a reference without consuming anything after the label.
+      pos = labelEnd + 1
     }
-    pos++
-  } else {
+  }
+
+  if (parseReference) {
     //
     // Link reference
     //
@@ -92,15 +95,26 @@ export default function image(state: StateInline, silent: boolean) {
       return false
 
     if (pos < max && state.src.charCodeAt(pos) === 0x5B/* [ */) {
-      start = pos + 1
-      pos = state.md.helpers.parseLinkLabel(state, pos)
-      if (pos >= 0) {
-        label = state.src.slice(start, pos++)
-      } else {
-        pos = labelEnd + 1
+      // Scan up to 999 Unicode code points plus the closing bracket.
+      let end = pos + 1
+      let escaped = false
+      for (let length = 0; end < max && length <= 999; length++) {
+        code = state.src.charCodeAt(end)
+        if (!escaped && code === 0x5B /* [ */)
+          break
+        if (!escaped && code === 0x5D /* ] */) {
+          label = state.src.slice(pos + 1, end)
+          pos = end + 1
+          break
+        }
+        escaped = !escaped && code === 0x5C /* \ */
+        end++
+        if (code >= 0xD800 && code <= 0xDBFF && end < max) {
+          const low = state.src.charCodeAt(end)
+          if (low >= 0xDC00 && low <= 0xDFFF)
+            end++
+        }
       }
-    } else {
-      pos = labelEnd + 1
     }
 
     // covers label === '' and label === undefined
@@ -134,7 +148,7 @@ export default function image(state: StateInline, silent: boolean) {
   // so all that's left to do is to call tokenizer.
   //
   if (!silent) {
-    content = state.src.slice(labelStart, labelEnd)
+    const content = state.src.slice(labelStart, labelEnd)
 
     const tokens: Token[] = []
     state.md.inline.parse(

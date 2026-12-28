@@ -10,6 +10,10 @@ export default function blockquote(state: StateBlock, startLine: number, endLine
 
   const oldLineMax = state.lineMax
 
+  // An outer blockquote already marked this line as a lazy continuation.
+  if (state.sCount[startLine] < 0)
+    return false
+
   // if it's indented more than 3 spaces, it should be a code block
   if (state.sCount[startLine] - state.blkIndent >= 4)
     return false
@@ -54,15 +58,15 @@ export default function blockquote(state: StateBlock, startLine: number, endLine
   //      - - -
   //     ```
   for (nextLine = startLine; nextLine < endLine; nextLine++) {
-    // check if it's outdented, i.e. it's inside list item and indented
-    // less than said list item:
+    // Measure indentation relative to the container. The last line below
+    // is outdented from the list item.
     //
     // ```
     // 1. anything
     //    > current blockquote
     // 2. checking this line
     // ```
-    const isOutdented = state.sCount[nextLine] < state.blkIndent
+    const indent = state.sCount[nextLine] - state.blkIndent
 
     pos = state.bMarks[nextLine] + state.tShift[nextLine]
     max = state.eMarks[nextLine]
@@ -72,7 +76,7 @@ export default function blockquote(state: StateBlock, startLine: number, endLine
       break
     }
 
-    if (state.src.charCodeAt(pos++) === 0x3E/* > */ && !isOutdented) {
+    if (state.src.charCodeAt(pos++) === 0x3E/* > */ && indent >= 0 && indent < 4) {
       // This line is inside the blockquote.
 
       // set offset past spaces and ">"

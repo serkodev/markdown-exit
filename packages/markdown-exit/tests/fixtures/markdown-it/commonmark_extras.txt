@@ -358,6 +358,22 @@ a <?
 .
 
 
+An unclosed processing instruction must not hide a later HTML comment, #1245.
+.
+a <? b <!-- c --> d
+.
+<p>a &lt;? b <!-- c --> d</p>
+.
+
+
+Link label lookahead must not hide a comment preceding an unclosed one, #1245.
+.
+[<!-- ok --> <!-- open](url)
+.
+<p><a href="url"><!-- ok --> &lt;!-- open</a></p>
+.
+
+
 Allow meta tag in an inline context, commonmark/commonmark-spec#527.
 .
 City:
@@ -513,8 +529,98 @@ test
 > [foo]: bar
 [foo]
 .
-<blockquote></blockquote>
+<blockquote>
 <p><a href="bar">foo</a></p>
+</blockquote>
+.
+
+Issue #1213. A reference definition leaves the paragraph open.
+.
+[r]: /u
+    indented
+
+[s]: /v
+
+    code
+.
+<p>indented</p>
+<pre><code>code
+</code></pre>
+.
+.
+[r]: /u "a
++
+b"
+
+[r]
+.
+<p><a href="/u" title="a
++
+b">r</a></p>
+.
+.
+> [r]: /u
+    # head
+# outside
+.
+<blockquote>
+<p># head</p>
+</blockquote>
+<h1>outside</h1>
+.
+.
+> [r]: /u
+> 2. x
+2. y
+.
+<blockquote>
+<p>2. x</p>
+</blockquote>
+<ol start="2">
+<li>y</li>
+</ol>
+.
+.
+- [r]: /u
+lazy
+- next
+.
+<ul>
+<li>lazy</li>
+<li>next</li>
+</ul>
+.
+
+Issue #1213. Setext headings and reference definitions.
+.
+[r]: /u
+    [s]: /v
+    text
+===
+
+[r] [s]
+.
+<h1>text</h1>
+<p><a href="/u">r</a> <a href="/v">s</a></p>
+.
+.
+[r]:
+===
+.
+<h1>[r]:</h1>
+.
+.
+[r]: /u
+---
+.
+<hr>
+.
+.
+[r]: /u
+===
+---
+.
+<h2>===</h2>
 .
 
 Coverage. Tabs in blockquotes.
@@ -635,6 +741,40 @@ Coverage. Various tags not interrupting blockquotes because of indentation:
 <blockquote>
 <p>foo
 # not a heading</p>
+</blockquote>
+.
+
+Issue #1229. Blockquote markers allow up to three spaces of indentation on continuation lines.
+.
+> foo
+   > bar
+    > baz
+.
+<blockquote>
+<p>foo
+bar
+&gt; baz</p>
+</blockquote>
+.
+.
+>     foo
+    > bar
+.
+<blockquote>
+<pre><code>foo
+</code></pre>
+</blockquote>
+<pre><code>&gt; bar
+</code></pre>
+.
+.
+>> [r]: /u
+    >> bar
+.
+<blockquote>
+<blockquote>
+<p>&gt;&gt; bar</p>
+</blockquote>
 </blockquote>
 .
 
@@ -950,4 +1090,65 @@ Unicode spaces are not stripped or collapsed when matching reference labels
 .
 <p>[foo bar]</p>
 <p>[ foo]</p>
+.
+
+An opening parenthesis at the end of a paragraph allows shortcut references, #1226.
+.
+[foo](
+
+![foo](
+
+[foo]: /url
+.
+<p><a href="/url">foo</a>(</p>
+<p><img src="/url" alt="foo">(</p>
+.
+
+After a failed inline parse, a later label belongs to a separate reference, #1226.
+.
+[foo](<[bar]
+
+![foo](<[bar]
+
+[foo]: /url1
+[bar]: /url2
+.
+<p><a href="/url1">foo</a>(&lt;<a href="/url2">bar</a></p>
+<p><img src="/url1" alt="foo">(&lt;<a href="/url2">bar</a></p>
+.
+
+A backslash cannot escape a line ending in either form of link destination, #1226.
+.
+[foo](\
+bar)
+
+![foo](<a\
+bar>)
+.
+<p>[foo](<br>
+bar)</p>
+<p>![foo](&lt;a<br>
+bar&gt;)</p>
+.
+
+A trailing backslash in a reference destination preserves the title on the next line, #1226.
+.
+[foo]: /url\
+  "title"
+
+[foo]
+.
+<p><a href="/url%5C" title="title">foo</a></p>
+.
+
+Nested brackets in the second label allow a shortcut reference, #1226.
+.
+[foo][bar [baz]]
+
+![foo][bar [baz]]
+
+[foo]: /url
+.
+<p><a href="/url">foo</a>[bar [baz]]</p>
+<p><img src="/url" alt="foo">[bar [baz]]</p>
 .

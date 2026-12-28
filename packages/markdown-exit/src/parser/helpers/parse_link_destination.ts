@@ -1,7 +1,7 @@
 // Parse link destination
 //
 
-import { unescapeAll } from '../../common/utils'
+import { isMdAsciiPunct, unescapeAll } from '../../common/utils'
 
 export interface ParseLinkDestinationResult {
   ok: boolean
@@ -33,7 +33,7 @@ export default function parseLinkDestination(str: string, start: number, max: nu
         result.ok = true
         return result
       }
-      if (code === 0x5C /* \ */ && pos + 1 < max) {
+      if (code === 0x5C /* \ */ && pos + 1 < max && isMdAsciiPunct(str.charCodeAt(pos + 1))) {
         pos += 2
         continue
       }
@@ -58,13 +58,7 @@ export default function parseLinkDestination(str: string, start: number, max: nu
     if (code < 0x20 || code === 0x7F)
       break
 
-    if (code === 0x5C /* \ */ && pos + 1 < max) {
-      // '\' before a space is a literal backslash, and the space
-      // ends the destination (CommonMark 6.3)
-      if (str.charCodeAt(pos + 1) === 0x20) {
-        pos++
-        continue
-      }
+    if (code === 0x5C /* \ */ && pos + 1 < max && isMdAsciiPunct(str.charCodeAt(pos + 1))) {
       pos += 2
       continue
     }

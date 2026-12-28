@@ -2,7 +2,10 @@
 
 import type StateBlock from '../state_block'
 
-export default function code(state: StateBlock, startLine: number, endLine: number) {
+export default function code(state: StateBlock, startLine: number, endLine: number, silent: boolean) {
+  if (state.afterReference && !silent)
+    return false
+
   if (state.sCount[startLine] - state.blkIndent < 4)
     return false
 
