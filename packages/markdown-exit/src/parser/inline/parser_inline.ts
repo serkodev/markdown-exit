@@ -205,6 +205,10 @@ export default class ParserInline<T extends Parser = Parser> {
    * Process input string and push inline tokens into `outTokens`
    */
   parse(str: string, md: T, env: MarkdownExitEnv, outTokens: Token[]) {
+    // Nothing to tokenize, e.g. autocompleted table cells
+    if (!str)
+      return
+
     const state = new this.State(str, md, env, outTokens)
 
     this.tokenize(state)

@@ -15,48 +15,48 @@ export class Token {
   /**
    * Type of the token, e.g. "paragraph_open"
    */
-  type: string
+  declare type: string
 
   /**
    * HTML tag name, e.g. "p"
    */
-  tag: string
+  declare tag: string
 
   /**
    * HTML attributes. Format: `[ [ name1, value1 ], [ name2, value2 ] ]`
    */
-  attrs: HTMLAttribute[] | null = null
+  declare attrs: HTMLAttribute[] | null
 
   /**
    * Source map info. Format: `[ line_begin, line_end ]`
    */
-  map: SourceMapLineRange | null = null
+  declare map: SourceMapLineRange | null
 
   /**
    * Level change (number in {-1, 0, 1} set)
    */
-  nesting: Nesting
+  declare nesting: Nesting
 
   /**
    * Nesting level, the same as `state.level`
    */
-  level: number = 0
+  declare level: number
 
   /**
    * An array of child nodes (inline and img tokens)
    */
-  children: Token[] | null = null
+  declare children: Token[] | null
 
   /**
    * In a case of self-closing tag (code, html, fence, etc.),
    * it has contents of this tag.
    */
-  content: string = ''
+  declare content: string
 
   /**
    * '*' or '_' for emphasis, fence string for fence, etc.
    */
-  markup: string = ''
+  declare markup: string
 
   /**
    * - Info string for "fence" tokens
@@ -64,32 +64,44 @@ export class Token {
    * - The string value of the item marker for ordered-list "list_item_open" tokens
    * - Label string of "reference_definition" tokens
    */
-  info: string = ''
+  declare info: string
 
   /**
    * A place for plugins to store an arbitrary data
    */
-  meta: any = null
+  declare meta: any
 
   /**
    * True for block-level tokens, false for inline tokens.
    * Used in renderer to calculate line breaks
    */
-  block: boolean = false
+  declare block: boolean
 
   /**
    * If it's true, ignore this element when rendering. Used for tight lists
    * to hide paragraphs.
    */
-  hidden: boolean = false
+  declare hidden: boolean
 
   /**
    * Create new token and fill passed properties.
    */
   constructor(type: string, tag: string, nesting: Nesting) {
+    // Init fields in constructor, because class fields are transpiled to slow
+    // defineProperty calls
     this.type = type
     this.tag = tag
+    this.attrs = null
+    this.map = null
     this.nesting = nesting
+    this.level = 0
+    this.children = null
+    this.content = ''
+    this.markup = ''
+    this.info = ''
+    this.meta = null
+    this.block = false
+    this.hidden = false
   }
 
   /**

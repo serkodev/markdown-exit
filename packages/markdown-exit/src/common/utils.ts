@@ -172,6 +172,8 @@ export function isPunctChar(ch: string): boolean {
 }
 
 export function isPunctCharCode(code: number): boolean {
+  if (code < 0x80)
+    return isMdAsciiPunct(code)
   return isPunctChar(fromCodePoint(code))
 }
 
@@ -227,7 +229,7 @@ export function isMdAsciiPunct(ch: number): boolean {
 export function normalizeReference(str: string): string {
   // Trim and collapse whitespace
   //
-  str = str.trim().replace(/\s+/g, ' ')
+  str = asciiTrim(str).replace(/[ \t\n\r]+/g, ' ')
 
   // .toLowerCase().toUpperCase() should get rid of all differences
   // between letter variants.

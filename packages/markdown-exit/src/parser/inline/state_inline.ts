@@ -8,7 +8,7 @@
 import type { Parser } from '..'
 import type { Nesting } from '../../token'
 import type { MarkdownExitEnv } from '../../types/shared'
-import { isMdAsciiPunct, isPunctCharCode, isWhiteSpace } from '../../common/utils'
+import { isPunctCharCode, isWhiteSpace } from '../../common/utils'
 import { Token } from '../../token'
 
 export interface Scanned {
@@ -190,8 +190,8 @@ export default class StateInline<T extends Parser = Parser> {
       nextChar = 0xFFFD
     }
 
-    const isLastPunctChar = isMdAsciiPunct(lastChar) || isPunctCharCode(lastChar)
-    const isNextPunctChar = isMdAsciiPunct(nextChar) || isPunctCharCode(nextChar)
+    const isLastPunctChar = isPunctCharCode(lastChar)
+    const isNextPunctChar = isPunctCharCode(nextChar)
 
     const isLastWhiteSpace = isWhiteSpace(lastChar)
     const isNextWhiteSpace = isWhiteSpace(nextChar)

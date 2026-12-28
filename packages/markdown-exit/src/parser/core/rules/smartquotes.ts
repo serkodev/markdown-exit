@@ -3,7 +3,7 @@
 
 import type { Token } from '../../../token'
 import type StateCore from '../state_core'
-import { isMdAsciiPunct, isPunctCharCode, isWhiteSpace } from '../../../common/utils'
+import { isPunctCharCode, isWhiteSpace } from '../../../common/utils'
 
 const QUOTE_TEST_RE = /['"]/
 const QUOTE_RE = /['"]/g
@@ -143,8 +143,8 @@ function process_inlines(tokens: Token[], state: StateCore) {
         }
       }
 
-      const isLastPunctChar = isMdAsciiPunct(lastChar) || isPunctCharCode(lastChar)
-      const isNextPunctChar = isMdAsciiPunct(nextChar) || isPunctCharCode(nextChar)
+      const isLastPunctChar = isPunctCharCode(lastChar)
+      const isNextPunctChar = isPunctCharCode(nextChar)
 
       const isLastWhiteSpace = isWhiteSpace(lastChar)
       const isNextWhiteSpace = isWhiteSpace(nextChar)

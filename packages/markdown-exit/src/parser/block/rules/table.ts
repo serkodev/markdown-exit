@@ -4,14 +4,6 @@ import type { SourceMapLineRange } from '../../../token'
 import type StateBlock from '../state_block'
 import { isSpace } from '../../../common/utils'
 
-// Limit the amount of empty autocompleted cells in a table,
-// see https://github.com/markdown-it/markdown-it/issues/1000,
-//
-// Both pulldown-cmark and commonmark-hs limit the number of cells this way to ~200k.
-// We set it to 65k, which can expand user input by a factor of x370
-// (256x256 square is 1.8kB expanded into 650kB).
-const MAX_AUTOCOMPLETED_CELLS = 0x10000
-
 function getLine(state: StateBlock, line: number) {
   const pos = state.bMarks[line] + state.tShift[line]
   const max = state.eMarks[line]
@@ -148,6 +140,10 @@ export default function table(state: StateBlock, startLine: number, endLine: num
   if (silent)
     return true
 
+  // Short rows in wide tables can expand a small document into millions of tokens.
+  state.env ??= {}
+  state.env.tableCellBudget ??= 100000
+
   const oldParentType = state.parentType
   state.parentType = 'table'
 
@@ -182,7 +178,6 @@ export default function table(state: StateBlock, startLine: number, endLine: num
   state.push('thead_close', 'thead', -1)
 
   let tbodyLines: SourceMapLineRange | undefined
-  let autocompletedCells = 0
 
   for (nextLine = startLine + 2; nextLine < endLine; nextLine++) {
     if (state.sCount[nextLine] < state.blkIndent)
@@ -209,11 +204,10 @@ export default function table(state: StateBlock, startLine: number, endLine: num
     if (columns.length && columns[columns.length - 1] === '')
       columns.pop()
 
-    // note: autocomplete count can be negative if user specifies more columns than header,
-    // but that does not affect intended use (which is limiting expansion)
-    autocompletedCells += columnCount - columns.length
-    if (autocompletedCells > MAX_AUTOCOMPLETED_CELLS)
+    const missingCells = Math.max(0, columnCount - columns.length)
+    if (missingCells > state.env.tableCellBudget)
       break
+    state.env.tableCellBudget -= missingCells
 
     if (nextLine === startLine + 2) {
       const token_tbo = state.push('tbody_open', 'tbody', 1)

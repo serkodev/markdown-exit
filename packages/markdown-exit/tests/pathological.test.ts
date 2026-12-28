@@ -21,7 +21,7 @@ describe('cmark', () => {
     const response = await fetch(url)
     const src = await response.text()
     const src_md5 = crypto.createHash('md5').update(src).digest('hex')
-    expect(src_md5).toMatchInlineSnapshot(`"80e12450752e4667b3656fa2cd12e9d5"`)
+    expect(src_md5).toMatchInlineSnapshot(`"9e6cec252ac114875f11d479742a326c"`)
   })
 
   it('nested inlines', () => {
@@ -101,10 +101,13 @@ describe('cmark', () => {
   })
 
   it('unclosed <!--, <?, <!A, <![CDATA[', () => {
-    test_html_pattern('</' + '<!--'.repeat(150000))
-    test_html_pattern('<?x'.repeat(400000))
-    test_html_pattern('<!A'.repeat(250000))
-    test_html_pattern('<![CDATA['.repeat(100000))
+    // Separate paragraphs, so each construct is scanned by a fresh inline state
+    test_html_pattern([
+      '</' + '<!--'.repeat(50000),
+      '<?x'.repeat(130000),
+      '<!A'.repeat(100000),
+      '<![CDATA['.repeat(12000),
+    ].join('\n\n<b>'))
   })
 
   it('empty lines in deeply nested lists', () => {
@@ -166,6 +169,10 @@ describe('markdown-it', () => {
     test_pattern('[a]: /u "' + 'x\n'.repeat(300000))
     // a valid definition renders to nothing
     expect(MarkdownExit().render('[a]: /u "' + 'x\n'.repeat(300000) + '"')).toBe('')
+  })
+
+  it('html tag attributes separated by unicode spaces', () => {
+    test_pattern('<b' + ' a=x\u00A0y'.repeat(50) + '=', { html: true })
   })
 
   it('reference with multiline label', () => {

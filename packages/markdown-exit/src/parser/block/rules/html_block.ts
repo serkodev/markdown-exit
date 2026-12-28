@@ -8,13 +8,13 @@ import { HTML_OPEN_CLOSE_TAG_RE } from '../../utils/html_re'
 // last argument defines whether it can terminate a paragraph or not
 //
 const HTML_SEQUENCES: [RegExp, RegExp, boolean][] = [
-  [/^<(script|pre|style|textarea)(?=(\s|>|$))/i, /<\/(script|pre|style|textarea)>/i, true],
+  [/^<(script|pre|style|textarea)(?=([ \t>]|$))/i, /<\/(script|pre|style|textarea)>/i, true],
   [/^<!--/, /-->/, true],
   [/^<\?/, /\?>/, true],
   [/^<![a-z]/i, />/, true],
   [/^<!\[CDATA\[/, /\]\]>/, true],
-  [new RegExp(`^</?(${block_names.join('|')})(?=(\\s|/?>|$))`, 'i'), /^$/, true],
-  [new RegExp(`${HTML_OPEN_CLOSE_TAG_RE.source}\\s*$`), /^$/, false],
+  [new RegExp(`^</?(${block_names.join('|')})(?=([ \\t]|/?>|$))`, 'i'), /^$/, true],
+  [new RegExp(`${HTML_OPEN_CLOSE_TAG_RE.source}[ \\t]*$`), /^$/, false],
 ]
 
 export default function html_block(state: StateBlock, startLine: number, endLine: number, silent: boolean) {

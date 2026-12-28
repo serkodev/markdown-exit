@@ -368,6 +368,34 @@ describe('misc', () => {
     assert.deepEqual(Object.keys(env.references!), ['A'.repeat(999)])
   })
 
+  it('should share the reference budget across links, images and paragraphs', () => {
+    const md = MarkdownExit()
+    // Each [a] costs 49999 characters, leaving room for exactly one [b].
+    const title = 'x'.repeat(49997)
+    const src = `[a]: /a "${title}"\n[b]: /b\n\n[![a]][a]\n\n[a] ![a] [b] [b]`
+
+    assert.strictEqual(
+      md.render(src).replaceAll(title, '...'),
+      '<p><a href="/a" title="..."><img src="/a" alt="a" title="..."></a></p>\n' +
+      '<p>[a] ![a] <a href="/b">b</a> [b]</p>\n',
+    )
+  })
+
+  it('should initialize the reference budget once per core parse', () => {
+    const md = MarkdownExit()
+    const env: MarkdownExitEnv = { references: { A: { href: '/a', title: '' } } }
+    const tokens: Token[] = []
+
+    md.inline.parse('[a]', md, env, tokens)
+    assert.strictEqual(tokens[0].type, 'link_open')
+    assert.strictEqual(env.referenceBudget, undefined)
+
+    md.parseInline('[a]'.padEnd(120000, 'x'), env)
+    assert.strictEqual(env.referenceBudget, 119998)
+    md.parseInline('[a]', env)
+    assert.strictEqual(env.referenceBudget, 99998)
+  })
+
   it('should require whitespace before reference title continued on next line', () => {
     const md = MarkdownExit()
 
@@ -379,6 +407,18 @@ describe('misc', () => {
       md.render('[ref]: <url> "open\nclose"\n\n[ref]'),
       '<p><a href="url" title="open\nclose">ref</a></p>\n',
     )
+  })
+
+  it('should share the budget for autocompleted cells across tables', () => {
+    const md = MarkdownExit()
+    const src = 'a|b\n-|-\nx\n\na|b\n-|-\ny|z|extra\nw'
+    const tokens: Token[] = []
+
+    md.block.parse(src, md, { tableCellBudget: 1 }, tokens)
+
+    // The first table uses the last cell. The extra column cannot replenish it.
+    const tables = tokens.filter(t => t.type === 'table_open')
+    assert.deepEqual(tables.map(t => t.map), [[0, 3], [4, 7]])
   })
 
   it('should join text tokens inside image alt', () => {

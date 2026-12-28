@@ -19,6 +19,7 @@ describe('parse reference-style links', () => {
     expect(result).toBeTruthy()
     expect(env).toMatchInlineSnapshot(`
       {
+        "referenceBudget": 99937,
         "references": {
           "1": {
             "href": "https://en.wikipedia.org/wiki/Hobbit#Lifestyle",

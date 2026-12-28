@@ -8,21 +8,24 @@ const double_quoted = '"[^"]*"'
 
 const attr_value = `(?:${unquoted}|${single_quoted}|${double_quoted})`
 
-const attribute = `(?:\\s+${attr_name}(?:\\s*=\\s*${attr_value})?)`
+// Whitespace allowed inside tags by spec
+const ws = '[ \\t\\n\\r]'
 
-const open_tag = `<[A-Za-z][A-Za-z0-9\\-]*${attribute}*\\s*\\/?>`
+const attribute = `(?:${ws}+${attr_name}(?:${ws}*=${ws}*${attr_value})?)`
 
-const close_tag = '<\\/[A-Za-z][A-Za-z0-9\\-]*\\s*>'
+const open_tag = `<[A-Za-z][A-Za-z0-9\\-]*${attribute}*${ws}*\\/?>`
+
+const close_tag = `<\\/[A-Za-z][A-Za-z0-9\\-]*${ws}*>`
 const comment = '<!---?>|<!--(?:[^-]|-[^-]|--[^>])*-->'
 const processing = '<\\?[\\s\\S]*?\\?>'
 const declaration = '<![A-Za-z][^>]*>'
 const cdata = '<!\\[CDATA\\[[\\s\\S]*?\\]\\]>'
 
 /** @deprecated Will be removed in future versions. */
-// eslint-disable-next-line regexp/no-super-linear-backtracking, regexp/prefer-w
+// eslint-disable-next-line regexp/prefer-w
 const HTML_TAG_RE = new RegExp(`^(?:${open_tag}|${close_tag}|${comment}|${processing}|${declaration}|${cdata})`)
 
-// eslint-disable-next-line regexp/use-ignore-case, regexp/no-super-linear-backtracking, regexp/prefer-w
+// eslint-disable-next-line regexp/use-ignore-case, regexp/prefer-w
 const HTML_OPEN_CLOSE_TAG_RE = new RegExp(`^(?:${open_tag}|${close_tag})`)
 
 export { HTML_OPEN_CLOSE_TAG_RE, HTML_TAG_RE }

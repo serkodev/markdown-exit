@@ -117,6 +117,16 @@ export default function image(state: StateInline, silent: boolean) {
     }
     href = ref.href
     title = ref.title
+
+    if (state.env.referenceBudget !== undefined) {
+      const cost = href.length + (title?.length ?? 0)
+      if (cost > state.env.referenceBudget) {
+        state.pos = oldPos
+        return false
+      }
+      if (!silent)
+        state.env.referenceBudget -= cost
+    }
   }
 
   //
