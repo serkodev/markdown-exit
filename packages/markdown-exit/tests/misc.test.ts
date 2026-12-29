@@ -253,6 +253,31 @@ describe('misc', () => {
     )
   })
 
+  // Intentional difference: markdown-it decodes these outside of plain text.
+  // CommonMark allows at most 7 decimal or 6 hexadecimal digits.
+  it('should keep numeric entities of 9 or more digits literal in link destinations, titles and fence info', () => {
+    const md = MarkdownExit()
+
+    assert.strictEqual(
+      md.render('[a](/&#000000065;&#x000000041; "&#000000065;&#x000000041;")'),
+      '<p><a href="/&amp;#000000065;&amp;#x000000041;" title="&amp;#000000065;&amp;#x000000041;">a</a></p>\n',
+    )
+    assert.strictEqual(
+      md.render('~~~ &#000000065;&#x000000041;\n~~~'),
+      '<pre><code class="language-&amp;#000000065;&amp;#x000000041;"></code></pre>\n',
+    )
+
+    // The longest valid forms are decoded
+    assert.strictEqual(
+      md.render('[a](/&#0000065;&#x000041; "&#0000065;&#x000041;")'),
+      '<p><a href="/AA" title="AA">a</a></p>\n',
+    )
+    assert.strictEqual(
+      md.render('~~~ &#0000065;&#x000041;\n~~~'),
+      '<pre><code class="language-AA"></code></pre>\n',
+    )
+  })
+
   it('should keep unknown entity names literal', () => {
     const md = MarkdownExit()
 

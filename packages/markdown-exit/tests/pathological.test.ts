@@ -1,16 +1,23 @@
 import type { MarkdownExitOptions } from '../src/index'
 import crypto from 'node:crypto'
+import vm from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import MarkdownExit from '../src/index'
 
+// The vitest timeout cannot interrupt synchronous code, so a pattern with
+// exponential cost would hang the run instead of failing. The vm timeout can.
+function render(str: string, options?: MarkdownExitOptions): string {
+  return vm.runInNewContext('render()', { render: () => MarkdownExit(options).render(str) }, { timeout: 5000 })
+}
+
 function test_pattern(str: string, options?: MarkdownExitOptions) {
-  expect(MarkdownExit(options).render(str)).toBeTruthy()
+  expect(render(str, options)).toBeTruthy()
 }
 
 // Raw HTML patterns are meaningless without `html: true`. Prepend a tag
 // to make sure HTML is really enabled.
 function test_html_pattern(str: string) {
-  const result = MarkdownExit({ html: true }).render(`<b>${str}`)
+  const result = render(`<b>${str}`, { html: true })
   expect(result.startsWith('<p><b>'), 'HTML must be enabled').toBe(true)
 }
 
@@ -125,8 +132,9 @@ describe('cmark', () => {
 
 describe('markdown-it', () => {
   it('sparse image label positions', () => {
-    const src = ':![[^a][^a]'.repeat(40000)
-    expect(MarkdownExit().render(src)).toBe(`<p>${src}</p>\n`)
+    // Upstream repeats this 40000 times, which quadratic code finishes within the limit
+    const src = ':![[^a][^a]'.repeat(120000)
+    expect(render(src)).toBe(`<p>${src}</p>\n`)
   })
 
   it('nested images with nested brackets in the description', () => {
