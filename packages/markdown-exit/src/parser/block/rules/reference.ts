@@ -189,9 +189,10 @@ export default function reference(state: StateBlock, startLine: number, endLine:
     max = lineEnd(state, nextLine++)
     titleRes = state.md.helpers.parseLinkTitle(src, pos, max, titleRes)
   }
+  const hasTitle = titleStart !== destEndPos && titleRes.ok
   let title
 
-  if (titleStart !== destEndPos && titleRes.ok) {
+  if (hasTitle) {
     title = titleRes.str
     pos = titleRes.pos
   } else {
@@ -210,7 +211,7 @@ export default function reference(state: StateBlock, startLine: number, endLine:
   }
 
   if (pos < max && src.charCodeAt(pos) !== 0x0A) {
-    if (title) {
+    if (hasTitle) {
       // garbage at the end of the line after title,
       // but it could still be a valid reference if we roll back
       title = ''

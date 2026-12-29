@@ -477,6 +477,36 @@ describe('misc', () => {
     )
   })
 
+  it('should roll back reference definition when next-line empty title has trailing text', () => {
+    const md = MarkdownExit()
+
+    assert.strictEqual(
+      md.render('[foo]: /url\n"" ok\n\n[foo]'),
+      '<p>&quot;&quot; ok</p>\n<p><a href="/url">foo</a></p>\n',
+    )
+    assert.strictEqual(
+      md.render('[foo]: /url\n\'\' ok\n\n[foo]'),
+      '<p>\'\' ok</p>\n<p><a href="/url">foo</a></p>\n',
+    )
+    assert.strictEqual(
+      md.render('[foo]: /url\n() ok\n\n[foo]'),
+      '<p>() ok</p>\n<p><a href="/url">foo</a></p>\n',
+    )
+    assert.strictEqual(
+      md.render('[foo]: /url "" ok\n\n[foo]'),
+      '<p>[foo]: /url &quot;&quot; ok</p>\n<p>[foo]</p>\n',
+    )
+    assert.strictEqual(
+      md.render('[foo]: /url\n""\n\n[foo]'),
+      '<p><a href="/url">foo</a></p>\n',
+    )
+
+    md.core.ruler.disable('strip_references')
+    const tokens = md.parse('[foo]: /url\n"" ok\n\n[foo]').filter(t => t.type === 'reference_definition')
+    assert.strictEqual(tokens.length, 1)
+    assert.deepEqual(tokens[0].map, [0, 1])
+  })
+
   it('should allow disabling references and setext headings independently', () => {
     const md = MarkdownExit()
     assert.strictEqual(md.disable('reference').render('[r]: /u\n---'), '<h2>[r]: /u</h2>\n')
