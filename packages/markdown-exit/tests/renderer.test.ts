@@ -205,9 +205,10 @@ console.log('Hello')
     langs: ['ts'],
   })
 
+  // shiki stops highlighting a line after 500 ms by default, so output varies on a busy machine
   const mds = createMarkdownExit({
     highlight(str, lang) {
-      return shiki.codeToHtml(str, { lang, theme: 'vitesse-light' })
+      return shiki.codeToHtml(str, { lang, theme: 'vitesse-light', tokenizeTimeLimit: 0 })
     },
   })
   const expectedResult = mds.render(fixture)
@@ -218,6 +219,7 @@ console.log('Hello')
         return await codeToHtml(str, {
           lang,
           theme: 'vitesse-light',
+          tokenizeTimeLimit: 0,
         })
       },
     })
@@ -234,6 +236,7 @@ console.log('Hello')
         return await codeToHtml(str, {
           lang,
           theme: 'vitesse-light',
+          tokenizeTimeLimit: 0,
         })
       }
     })
