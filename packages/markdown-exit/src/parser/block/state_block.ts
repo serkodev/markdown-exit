@@ -132,6 +132,10 @@ export default class StateBlock<T extends Parser = Parser> {
         break
       }
 
+      // markdown-it does not count a whitespace-only last line without a newline
+      if (lineEnd === -1 && pos === end)
+        break
+
       this.bMarks.push(start)
       this.eMarks.push(end)
       this.tShift.push(indent)

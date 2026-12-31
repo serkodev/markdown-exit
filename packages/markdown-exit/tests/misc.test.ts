@@ -296,6 +296,19 @@ describe('misc', () => {
     )
   })
 
+  it('should ignore a trailing whitespace-only line without a newline', () => {
+    const md = MarkdownExit()
+
+    assert.strictEqual(md.render('```\na\n  '), '<pre><code>a\n</code></pre>\n')
+    // The same line counts when a newline ends it
+    assert.strictEqual(md.render('```\na\n  \n'), '<pre><code>a\n  \n</code></pre>\n')
+
+    const listMap = (src: string) => md.parse(src).find(t => t.type === 'bullet_list_open')!.map
+    assert.deepEqual(listMap('-\n\n '), [0, 2])
+    assert.deepEqual(listMap('- a\n\n\t'), [0, 2])
+    assert.deepEqual(listMap('- a\n\n\t\n'), [0, 3])
+  })
+
   it('should quickly exit on empty string', () => {
     const md = MarkdownExit()
 
