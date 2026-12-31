@@ -172,6 +172,18 @@ describe('renderAsync', () => {
     expect(wrapped).toEqual(['renderAsync'])
   })
 
+  it('shares a fresh env across inline rules for each renderInlineAsync call', async () => {
+    const md = createMarkdownExit()
+    const tokens = md.parseInline('a `code` b')[0].children!
+    md.renderer.rules.text = (_tokens, _idx, _options, env) => {
+      env.count = (env.count ?? 0) + 1
+      return String(env.count)
+    }
+
+    expect(await md.renderer.renderInlineAsync(tokens, md.options)).toBe('1<code>code</code>2')
+    expect(await md.renderer.renderInlineAsync(tokens, md.options)).toBe('1<code>code</code>2')
+  })
+
   it('fallback supplies an empty env when none is given', async () => {
     const md = createMarkdownExit()
     const original = md.renderer.render.bind(md.renderer)
@@ -180,7 +192,7 @@ describe('renderAsync', () => {
       return original(tokens, options, env)
     }
 
-    const html = await md.renderer.renderAsync(md.parse('# hi', {}), md.options, {})
+    const html = await md.renderer.renderAsync(md.parse('# hi'), md.options)
     expect(html).toBe('<h1>hi</h1>\n')
   })
 })
