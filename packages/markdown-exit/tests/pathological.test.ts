@@ -137,6 +137,25 @@ describe('markdown-it', () => {
     expect(render(src)).toBe(`<p>${src}</p>\n`)
   })
 
+  it('sparse nested brackets', () => {
+    // Exceed maxNesting (100) by one
+    test_pattern(('['.repeat(101) + 'a'.repeat(1030)).repeat(1200))
+  })
+
+  it('sparse numeric reference labels', () => {
+    const src = Array.from({ length: 800 * 180 }, (_, x) =>
+      `[${1100 * Math.ceil((x + 1) / 180) - x % 180}]: a\n`).join('')
+    // valid definitions render to nothing
+    expect(render(src)).toBe('')
+  })
+
+  it('sparse smartquotes', () => {
+    test_pattern(
+      ('*a*a\n"'.repeat(171) + '*a*a' + '"'.repeat(171) + ' ').repeat(800),
+      { typographer: true },
+    )
+  })
+
   it('nested images with nested brackets in the description', () => {
     // Stay below maxNesting (100). The definition enables shortcut reference lookups.
     const description = '['.repeat(49) + 'a\n'.repeat(100000) + ']'.repeat(49)

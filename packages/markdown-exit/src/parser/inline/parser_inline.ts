@@ -113,7 +113,7 @@ export default class ParserInline<T extends Parser = Parser> {
     const maxNesting = state.md.options.maxNesting
     const cache = state.cache
 
-    const cachedPos = cache[pos]
+    const cachedPos = cache.get(pos)
     if (cachedPos !== undefined) {
       state.pos = cachedPos
       return
@@ -154,7 +154,7 @@ export default class ParserInline<T extends Parser = Parser> {
 
     if (!ok)
       state.pos++
-    cache[pos] = state.pos
+    cache.set(pos, state.pos)
   }
 
   /**

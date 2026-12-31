@@ -46,8 +46,10 @@ export default class StateInline<T extends Parser = Parser> {
   /**
    * Stores { start: end } pairs. Useful for backtrack
    * optimization of pairs parse (emphasis, strikes).
+   * Map, because sparse offsets can make V8 repeatedly switch an object
+   * between array and dictionary storage.
    */
-  cache: Record<string, number> = {}
+  cache: Map<number, number> = new Map()
 
   /**
    * Opening bracket => closing bracket, or -1. Only images allow nested links.
