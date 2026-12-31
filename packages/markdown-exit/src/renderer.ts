@@ -399,7 +399,7 @@ export class Renderer {
    * Async version of {@link Renderer.renderInline}. Runs all render rules in parallel
    * (Promise.all) and preserves output order.
    */
-  async renderInlineAsync(tokens: Token[], options: RenderOptions, env?: any): Promise<string> {
+  async renderInlineAsync(tokens: Token[], options: RenderOptions, env: any = {}): Promise<string> {
     const renderInline = this.renderInline
     // Honor a patched sync `renderInline` only when `renderInlineAsync` isn't
     // also patched. When a plugin wraps both, its async wrapper already ran, so
@@ -441,7 +441,7 @@ export class Renderer {
    * this base implementation then renders asynchronously right away and does
    * not route back through the patched sync `render` (#35).
    */
-  async renderAsync(tokens: Token[], options: RenderOptions, env?: any): Promise<string> {
+  async renderAsync(tokens: Token[], options: RenderOptions, env: any = {}): Promise<string> {
     const render = this.render
     // Honor a patched sync `render` only when `renderAsync` isn't also
     // patched. When a plugin wraps both, its async wrapper already ran, so
