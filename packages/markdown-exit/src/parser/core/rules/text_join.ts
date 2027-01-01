@@ -17,6 +17,10 @@ function join_alt(tokens: Token[]) {
     if (tokens[curr].type === 'text_special') {
       tokens[curr].type = 'text'
     }
+
+    if (tokens[curr].children) {
+      join_alt(tokens[curr].children!)
+    }
   }
 
   for (curr = last = 0; curr < max; curr++) {
