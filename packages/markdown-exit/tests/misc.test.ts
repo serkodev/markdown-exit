@@ -550,6 +550,16 @@ describe('misc', () => {
     assert.strictEqual(md.render('![a &lt; b](/u)'), '<p><img src="/u" alt="a &lt; b"></p>\n')
 
     assert.strictEqual(md.render('![a \\* *b* &amp; c](/u)'), '<p><img src="/u" alt="a * b &amp; c"></p>\n')
+
+    assert.strictEqual(
+      md.render('![outer ![a \\* b &amp; c](/inner)](/outer)'),
+      '<p><img src="/outer" alt="outer a * b &amp; c"></p>\n',
+    )
+
+    assert.strictEqual(
+      md.render('![l1 ![l2 ![a \\* &lt; b](/l3)](/l2)](/l1)'),
+      '<p><img src="/l1" alt="l1 l2 a * &lt; b"></p>\n',
+    )
   })
 })
 
